@@ -393,7 +393,7 @@ exit 0
   }
  }
  static string Extract(ZipArchive archive,string target,bool allowUpgrade) {
-  target=Path.GetFullPath(target).TrimEnd(Path.DirectorySeparatorChar);
+  target=Path.GetFullPath(target).TrimEnd(new char[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar });
   if(File.Exists(target))throw new Exception("Install target is a file: "+target);
   bool upgrading=Directory.Exists(target);
   if(upgrading && !allowUpgrade)throw new Exception("The extraction target already exists: "+target);
