@@ -1,5 +1,5 @@
 {
-    "version":  "1.9.25",
+    "version":  "1.9.24",
     "files":  [
                   {
                       "sha256":  "A01DED7129DF008FED91E4437BEAAD1635BCCC2739C3EE2432B9839729A685CF",
@@ -98,7 +98,7 @@
                       "path":  "Use Original Profile PNG.cmd"
                   },
                   {
-                      "sha256":  "21033B6F5D8E854B9B3212BD12CE3B54B3C46A2883E951CB1577F83ADE265F02",
+                      "sha256":  "F0885CBA8084150C86F3A8DC9A4EBAF9742F64016AE35B465D2EBAA99AEAF6AA",
                       "path":  "VERSION"
                   },
                   {
@@ -106,7 +106,7 @@
                       "path":  ".github/ISSUE_TEMPLATE/icon-contribution.yml"
                   },
                   {
-                      "sha256":  "2B96385205649C3E548DAB6C7C5642C7DACE1A2FA92428ADBEF35A85E0AC8350",
+                      "sha256":  "9532420F964CCC9AE9D3762515A8D1CFB7082264325AFEF8D728A24C1BB2B652",
                       "path":  "assets/build-id.txt"
                   },
                   {
