@@ -1,5 +1,5 @@
 {
-    "version":  "1.9.23",
+    "version":  "1.9.24",
     "files":  [
                   {
                       "sha256":  "A01DED7129DF008FED91E4437BEAAD1635BCCC2739C3EE2432B9839729A685CF",
@@ -98,7 +98,7 @@
                       "path":  "Use Original Profile PNG.cmd"
                   },
                   {
-                      "sha256":  "1C9824AAED2A0945894D6054CE13FD472F98F008F1F0B509B65552A18220DF4E",
+                      "sha256":  "F0885CBA8084150C86F3A8DC9A4EBAF9742F64016AE35B465D2EBAA99AEAF6AA",
                       "path":  "VERSION"
                   },
                   {
@@ -106,7 +106,7 @@
                       "path":  ".github/ISSUE_TEMPLATE/icon-contribution.yml"
                   },
                   {
-                      "sha256":  "AFBBB4B18DDF0CE9FE08B44B28011AF8C22652857DEA452C471DE8FD790179B3",
+                      "sha256":  "E4D35ADA8F12EB04FA13AD35A5456AA2812E89C2C4D3D8CA5B42F962063F3987",
                       "path":  "assets/build-id.txt"
                   },
                   {
@@ -1558,7 +1558,7 @@
                       "path":  "bin/DesktopLayout.exe"
                   },
                   {
-                      "sha256":  "362A68D19D12FD33AD89F6F73CAE4F097F7EA8DB64F29F1FB4AD2C877E63C6DB",
+                      "sha256":  "30A623034B867CB7064FF4B66538C1D42A4E343EE4E8CFC45F4050D691DFF1D5",
                       "path":  "bin/MatrixDesktop.exe"
                   },
                   {
@@ -1754,7 +1754,7 @@
                       "path":  "src/Installer.cs"
                   },
                   {
-                      "sha256":  "3A27E0F4776C180C5D5E8D67A8BFB5E6B26C9F923E5F474B7023ABC03F68C691",
+                      "sha256":  "2DE4A719EDB6A9520AD72A2F4C79DE5A2F33959B59C73E99CB4234D009D00A20",
                       "path":  "src/MatrixDesktop.cpp"
                   },
                   {
@@ -1774,7 +1774,7 @@
                       "path":  "tests/MatrixBenchmark.cpp"
                   },
                   {
-                      "sha256":  "BF88A70067B67EA177EA4304E1905CDB377A882907CA415656BFB2109C4315A4",
+                      "sha256":  "56CF34DD71764FA5493FA9E5D97EF196CBC8701554F943CB6ED2008B2FC52F55",
                       "path":  "tests/MatrixTests.cpp"
                   },
                   {

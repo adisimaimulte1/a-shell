@@ -164,6 +164,23 @@ int main() {
  assert(IsWindow(wall));
  assert(EnsureSurface(width+28,height+28,cell));
  assert(resetCount==displayResets);CheckActiveList();
+ // Extend right, move to the left without resizing, stack above, then unplug.
+ for(RECT bounds : {RECT{0,0,1800,800},RECT{-800,0,1000,800},
+                     RECT{0,-600,1000,1400},RECT{0,0,1000,800}}) {
+  assert(SyncLayout(bounds,14));
+  RECT actual{};
+  assert(GetWindowRect(wall,&actual) && EqualRect(&actual,&bounds));
+  assert(width==bounds.right-bounds.left && height==bounds.bottom-bounds.top);
+  assert(drops.size()==size_t((width+cell-1)/cell));
+  CheckActiveList();
+  assert(resetCount==displayResets);
+ }
+ // Explorer moves the host after the last notification. Recover on a normal poll.
+ assert(SetWindowPos(parent,nullptr,80,40,1,1,SWP_NOACTIVATE|SWP_NOZORDER));
+ nextDesktopCheck=0;layoutPending=false;Tick();
+ RECT actual{},expectedBounds=VirtualDesktop();
+ assert(GetWindowRect(wall,&actual) && EqualRect(&actual,&expectedBounds));
+ assert(resetCount==displayResets);
  // Host recreation must be able to reuse the same backing frame.
  DestroyWindow(wall);wall=nullptr;
  assert(EnsureSurface(width,height,cell));

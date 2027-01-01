@@ -341,6 +341,25 @@ static LRESULT CALLBACK WallProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
  if(msg==WM_ERASEBKGND)return 1;
  return DefWindowProcW(hwnd,msg,w,l);
 }
+static RECT VirtualDesktop() {
+ const int x=GetSystemMetrics(SM_XVIRTUALSCREEN), y=GetSystemMetrics(SM_YVIRTUALSCREEN);
+ return {x,y,x+GetSystemMetrics(SM_CXVIRTUALSCREEN),y+GetSystemMetrics(SM_CYVIRTUALSCREEN)};
+}
+static int DesktopCell() {
+ return std::max(14,MulDiv(14,GetDpiForWindow(parent),96));
+}
+static bool SyncLayout(const RECT& desktop,int newCell) {
+ RECT actual{};
+ const int w=desktop.right-desktop.left, h=desktop.bottom-desktop.top;
+ // Explorer can move the host after WM_DISPLAYCHANGE. Compare in screen
+ // coordinates so monitors left of or above the primary work as well.
+ const bool aligned=GetWindowRect(wall,&actual) && EqualRect(&actual,&desktop);
+ if(aligned && pixels && width==w && height==h && cell==newCell)return true;
+ POINT origin{desktop.left,desktop.top};
+ if(!ScreenToClient(parent,&origin) || !EnsureSurface(w,h,newCell))return false;
+ wallpaperPending=true;
+ return aligned || SetWindowPos(wall,nullptr,origin.x,origin.y,w,h,SWP_NOACTIVATE|SWP_NOZORDER);
+}
 static bool Attach() {
  if(!DesktopReady())return false;
  HWND progman=FindWindowW(L"Progman",nullptr); if(!progman)return false;
@@ -350,9 +369,11 @@ static bool Attach() {
  bool raised=(GetWindowLongPtrW(progman,GWL_EXSTYLE)&WS_EX_NOREDIRECTIONBITMAP)!=0;
  if(raised) { if(!icons)return false; parent=progman; }
  else { parent=nullptr; EnumWindows(FindLegacy,(LPARAM)&parent); if(!parent)return false; }
- if(!EnsureSurface(GetSystemMetrics(SM_CXVIRTUALSCREEN),GetSystemMetrics(SM_CYVIRTUALSCREEN),std::max(14,MulDiv(14,GetDpiForWindow(progman),96))))return false;
- POINT origin{GetSystemMetrics(SM_XVIRTUALSCREEN),GetSystemMetrics(SM_YVIRTUALSCREEN)};
- ScreenToClient(parent,&origin);
+ const RECT desktop=VirtualDesktop();
+ POINT origin{desktop.left,desktop.top};
+ if(!ScreenToClient(parent,&origin) ||
+    !EnsureSurface(desktop.right-desktop.left,desktop.bottom-desktop.top,DesktopCell()))return false;
+ wallpaperPending=true;
  // Never create a visible or decorated top-level wallpaper window.
  wall=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,L"MatrixDesktopLayer",L"Matrix Desktop",WS_CHILD,origin.x,origin.y,width,height,parent,nullptr,GetModuleHandleW(nullptr),nullptr);
  if(!wall) { Log(L"Desktop child creation failed"); return false; }
@@ -398,7 +419,8 @@ static void Tick() {
   notificationsRegistered=WTSRegisterSessionNotification(control,NOTIFY_FOR_THIS_SESSION)!=FALSE;
   nextRegistration=now+1000;
  }
- if(now>=nextDesktopCheck) {
+ const bool checkDesktop=now>=nextDesktopCheck;
+ if(checkDesktop) {
   bool ready=DesktopReady();
   if(!desktopAvailable && ready)lastFrame=now;
   desktopAvailable=ready;
@@ -415,12 +437,11 @@ static void Tick() {
   if(now>=nextAttach){Attach(); nextAttach=now+100;}
   SetInterval(100); return;
  }
- if(layoutPending) {
-  const int newCell=std::max(14,MulDiv(14,GetDpiForWindow(parent),96));
-  if(!EnsureSurface(GetSystemMetrics(SM_CXVIRTUALSCREEN),GetSystemMetrics(SM_CYVIRTUALSCREEN),newCell))return;
-  POINT origin{GetSystemMetrics(SM_XVIRTUALSCREEN),GetSystemMetrics(SM_YVIRTUALSCREEN)}; ScreenToClient(parent,&origin);
-  SetWindowPos(wall,nullptr,origin.x,origin.y,width,height,SWP_NOACTIVATE|SWP_NOZORDER);
+ if(layoutPending || checkDesktop) {
   layoutPending=false;
+  if(!SyncLayout(VirtualDesktop(),DesktopCell())) {
+   layoutPending=true; SetInterval(250); return;
+  }
  }
  SetInterval(50); Draw();
 }
