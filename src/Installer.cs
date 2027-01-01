@@ -178,6 +178,20 @@ class Installer {
   for(var d=new DirectoryInfo(Path.GetFullPath(path));d!=null;d=d.Parent)
    if(d.Exists && (d.Attributes&FileAttributes.ReparsePoint)!=0)throw new Exception("Choose an install location without linked parent folders: "+d.FullName);
  }
+ // Never recurse into an existing installation through a junction or symlink.
+ static void CheckInstallTree(string root) {
+  SafeParents(root);
+  var pending=new Stack<string>();
+  pending.Push(root);
+  while(pending.Count!=0) {
+   foreach(string path in Directory.EnumerateFileSystemEntries(pending.Pop())) {
+    var attributes=File.GetAttributes(path);
+    if((attributes&FileAttributes.ReparsePoint)!=0)
+     throw new IOException("Cannot safely update a linked file or folder: "+path);
+    if((attributes&FileAttributes.Directory)!=0)pending.Push(path);
+   }
+  }
+ }
  static Dictionary<string,string> Validate(ZipArchive archive) {
   var manifest=archive.GetEntry("A-Shell/assets/package-manifest.json");
   if(manifest==null)throw new Exception("Package manifest missing.");
@@ -370,7 +384,9 @@ exit 0
    if(rel.StartsWith("state"+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase) ||
       rel.StartsWith("backup"+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase) ||
       rel.Equals(@"assets\icon-map.json",StringComparison.OrdinalIgnoreCase))continue;
-   if(rel.StartsWith(@"assets\icons\",StringComparison.OrdinalIgnoreCase) && !File.Exists(Path.Combine(staging,rel)) && !previouslyPackaged.Contains(rel.Replace('\\','/')))continue;
+   // An unknown file belongs to the user, even outside state and backup.
+   if(!rel.Equals(@"bin\MatrixDesktop.exe.pending",StringComparison.OrdinalIgnoreCase) &&
+      !previouslyPackaged.Contains(rel.Replace('\\','/')))continue;
    if(matrixRunning && rel.Equals(@"bin\MatrixDesktop.exe",StringComparison.OrdinalIgnoreCase))continue;
    if(!File.Exists(Path.Combine(staging,rel))) {
     try {File.Delete(file);} catch(Exception e) {throw new Exception("Could not remove stale A-Shell program file: "+rel+". "+e.Message);}
@@ -411,13 +427,14 @@ exit 0
     using(var from=e.Open())using(var to=new FileStream(file,FileMode.CreateNew,FileAccess.Write))from.CopyTo(to);
     if(++n%75==0)Line("Files copied: "+n+" / "+archive.Entries.Count,ConsoleColor.DarkGray);
    }
-   // Hash verification proves the bytes are authentic; parse every PowerShell
+   // Hashes check package consistency. Parse every PowerShell
    // script as well before a fresh install or update is allowed to touch the
    // current A-Shell directory. This catches packaging-time syntax mistakes.
    ValidateStagedPowerShell(staging);
    Line("[OK] Bundled PowerShell scripts passed Windows PowerShell syntax validation.",ConsoleColor.Green);
    SafeParents(parent);
    if(upgrading) {
+    CheckInstallTree(target);
     bool matrixRunning=MatrixRunningFrom(target);
     bool cursorGuardWasRunning=CursorGuardRunningFrom(target);
     string currentMatrix=Path.Combine(target,@"bin\MatrixDesktop.exe"),newMatrix=Path.Combine(staging,@"bin\MatrixDesktop.exe");
@@ -547,6 +564,7 @@ exit 0
    bool essentials=false,overridePolicy=false;
    target=extract?Path.GetFullPath(args[1]):(elevatedInteractive?Path.GetFullPath(args[1]):defaultTarget);
    bool upgradingTarget=!extract && Directory.Exists(target);
+   if(upgradingTarget)CheckInstallTree(target);
    string installedVersion=upgradingTarget?ReadInstalledVersion(target):null;
    if(interactive) {
     if(upgradingTarget) {

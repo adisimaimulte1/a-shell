@@ -1,4 +1,4 @@
-﻿param([string]$Output,[switch]$SkipBuild)
+﻿param([string]$Output)
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path $PSScriptRoot
 $version=(Get-Content -LiteralPath (Join-Path $projectRoot 'VERSION') -Raw).Trim()
@@ -19,13 +19,25 @@ foreach($scriptFile in $scriptFiles) {
 }
 if($syntaxProblems.Count -gt 0){throw ("PowerShell syntax check failed before packaging:`n - "+($syntaxProblems -join "`n - "))}
 Write-Output ('[OK] PowerShell syntax preflight passed for '+$scriptFiles.Count+' scripts.')
-if(!$SkipBuild){& (Join-Path $PSScriptRoot 'Build.ps1')}
+& (Join-Path $PSScriptRoot 'Build.ps1')
 if(!$Output){$Output=Join-Path (Split-Path $projectRoot) 'A-Shell.zip'}
 $outPath=[IO.Path]::GetFullPath($Output)
 if($outPath.StartsWith($projectRoot.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Write the release ZIP outside the project folder.'}
-$files=@(Get-ChildItem -LiteralPath $projectRoot -File -Recurse | Where-Object {
- $relative=$_.FullName.Substring($projectRoot.Length+1)
- $relative -notmatch '^(state|backup|\.git|\.codex|outputs)\\' -and $_.Extension -notin @('.log','.zip') -and $relative -notin @('assets\package-manifest.json','assets\TODO')
+# Only distribute indexed project files. A stray file must never become part
+# of the installer just because a developer left it in the working directory.
+if(!(Test-Path -LiteralPath (Join-Path $projectRoot '.git'))){throw 'Build from a Git checkout.'}
+$tracked=@(& git -C $projectRoot -c core.quotepath=false ls-files --cached)
+if($LASTEXITCODE -or $tracked -notcontains 'src/Installer.cs'){throw 'Cannot determine tracked package inputs.'}
+$files=@(foreach($relative in $tracked){
+ if($relative -in @('assets/package-manifest.json','assets/TODO','assets/windhawk/windows-11-taskbar-styler_1.9_764291.dll')){continue}
+ if($relative -match '^(state|backup|\.git|\.codex|outputs)/|\.(log|zip)$'){continue}
+ $item=Get-Item -LiteralPath (Join-Path $projectRoot $relative) -Force
+ if($item.PSIsContainer){throw "Unexpected directory in package: $relative"}
+ for($node=$item;$node.FullName -ne $projectRoot;){
+  if(!$node -or ($node.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Unsafe package path: $relative"}
+  if($node -is [IO.DirectoryInfo]){$node=$node.Parent}else{$node=$node.Directory}
+ }
+ $item
 })
 $entries=@(foreach($file in $files){@{path=$file.FullName.Substring($projectRoot.Length+1).Replace('\','/');sha256=(Get-FileHash -LiteralPath $file.FullName).Hash}})
 $manifestJson=(@{version=$version;files=$entries} | ConvertTo-Json -Depth 5).Replace("`r`n","`n")+"`n"

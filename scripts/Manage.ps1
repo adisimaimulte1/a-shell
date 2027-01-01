@@ -45,12 +45,7 @@ if((Test-AShellAdministrator) -and [Security.Principal.WindowsIdentity]::GetCurr
 
 switch($Action) {
  'Start' {
-  $running=@(Get-AShellRainProcesses)
-  $pending=Join-Path $root 'bin\MatrixDesktop.exe.pending'
-  if(!$running.Count -and (Test-Path -LiteralPath $pending)){
-   Move-Item -LiteralPath $pending -Destination $exe -Force
-   Write-Output '[OK] Pending Matrix executable update applied.'
-  }
+  [void](Install-AShellPendingMatrixUpdate $root)
   $running=@(Get-AShellRainProcesses)
   if($running.Count){
    # A renderer can still exist while it is naturally draining after `rain off`.

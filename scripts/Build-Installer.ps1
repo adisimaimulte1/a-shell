@@ -1,4 +1,4 @@
-﻿param([string]$Output,[switch]$SkipBuild)
+﻿param([string]$Output)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $version=(Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
@@ -25,7 +25,7 @@ if(!(Test-Path -LiteralPath $monochromeIcon -PathType Leaf)){throw 'Missing mono
 $normalIcon=Join-Path $root 'assets\logo\A-Shell_Logo_Original_HQ.png'
 if(!(Test-Path -LiteralPath $normalIcon -PathType Leaf)){throw 'Missing HQ A-Shell Setup logo: assets\logo\A-Shell_Logo_Original_HQ.png'}
 try {
- & "$PSScriptRoot\Build-Package.ps1" -Output $zip -SkipBuild:$SkipBuild
+ & "$PSScriptRoot\Build-Package.ps1" -Output $zip
  $hash=(Get-FileHash -LiteralPath $zip).Hash
  $source=[IO.File]::ReadAllText((Join-Path $root 'src\Installer.cs')).Replace('__PAYLOAD_SHA256__',$hash).Replace('__ASHELL_VERSION__',$version).Replace('__ASHELL_ASSEMBLY_VERSION__',($version+'.0')).Replace('__ASHELL_BUILD_ID__',$buildId)
  $generated=Join-Path $build 'Installer.cs'

@@ -217,6 +217,14 @@ function Install-AShellPendingMatrixUpdate([string]$Root) {
  $exe=Join-Path $Root 'bin\MatrixDesktop.exe'
  $running=@((Get-Process MatrixDesktop -ErrorAction SilentlyContinue) | Where-Object {try{[IO.Path]::GetFullPath($_.Path) -eq [IO.Path]::GetFullPath($exe)}catch{$false}})
  if($running.Count){return $false}
+ $manifest=Get-Content -LiteralPath (Join-Path $Root 'assets\package-manifest.json') -Raw | ConvertFrom-Json
+ $expected=@($manifest.files | Where-Object {$_.path -eq 'bin/MatrixDesktop.exe'})
+ $item=Get-Item -Force -LiteralPath $pending
+ if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+    $expected.Count -ne 1 -or $expected[0].sha256 -notmatch '^[a-fA-F0-9]{64}$' -or
+    (Get-FileHash -LiteralPath $pending -Algorithm SHA256).Hash -ne $expected[0].sha256){
+  throw 'Pending Matrix executable failed package verification. Repair A-Shell before starting rain.'
+ }
  Move-Item -LiteralPath $pending -Destination $exe -Force
  Write-Output '[OK] Pending Matrix executable update applied before rain startup.'
  return $true
