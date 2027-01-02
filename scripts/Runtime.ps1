@@ -46,7 +46,7 @@ if($Action -eq 'Start' -and (Test-AShellRuntimeActive $root)) {
  Write-Output '[SKIP] A-Shell is already started. Nothing was reapplied.'
  exit 0
 }
-if($Action -eq 'Stop' -and !(Test-AShellRuntimeActive $root)) {
+if($Action -eq 'Stop' -and !(Test-AShellRuntimeActive $root) -and !(Test-Path -LiteralPath (Join-Path $root 'state\display-transition-before.clixml'))) {
  if($ourMatrix.Count -gt 0) {
   Write-Output '[SKIP] A-Shell is already stopped. Existing rain trails were left to drain.'
  } else {
@@ -209,6 +209,7 @@ try {
   Set-AShellRainRuntime $root ([bool]$cfg.rain)
   & (Join-Path $PSScriptRoot 'Cursors.ps1') -Action Apply
 
+  Set-AShellDisplayTransition $root $true
   Set-AShellRuntimeState $root $true 'ashell start'
   Set-Content -LiteralPath (Join-Path $root 'state\applied.txt') -Value (Get-Date -Format o) -Encoding ascii
   Write-AShellComponentStatus $root
@@ -246,6 +247,7 @@ try {
  }
 
  Write-AShellRuntimeStep 3 5 'Restore Windows appearance'
+ Invoke-AShellStopPart 'Display transition animation' {Set-AShellDisplayTransition $root $false}
  Invoke-AShellStopPart 'Windows preferences' {Restore-AShellOriginalSetupValues $root}
  Invoke-AShellStopPart 'Desktop background' {Set-DesktopImage (Get-AShellOriginalDesktopImage $root)}
  Invoke-AShellStopPart 'Accent color' {& (Join-Path $PSScriptRoot 'Color.ps1') -Action Restore}

@@ -58,6 +58,12 @@ function Get-AShellIconPlan([string]$Root,[switch]$SkipTaskbarBase) {
    if($style.Contains('<Image')){$replacement=[Security.SecurityElement]::Escape($replacement)}
    $style=$style.Replace($match.Value,$replacement)
   }
+  # A XAML Image can have only one parent. Windhawk caches literal Child
+  # values across taskbars. An expression resolves a fresh Image for each
+  # matching border, preserving the original size at each monitor's DPI.
+  if($style.StartsWith('Child:=<Image ') -and $rule.target -match 'StartButton|SearchBoxButton|SearchButtonRootGrid'){
+   $style=$style -creplace ' Width="([0-9]+)"',' Width="{{($1)}}"'
+  }
   $desired["controlStyles[$index].styles[0]"]=$style;$index++
  }
  return @{Settings=$desired;Assets=$assets;AppIds=$seen}

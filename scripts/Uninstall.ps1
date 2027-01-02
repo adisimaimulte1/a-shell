@@ -47,6 +47,7 @@ if($wasActive){
 }else{
  Write-AShellLine '[SKIP] A-Shell is already stopped; appearance restore is already complete.'
 }
+Set-AShellDisplayTransition $root $false
 # This exhaustive pass intentionally restores *every* leftover item from old
 # original_desktop implementations (files, folders, shortcuts and links), then
 # deletes the archive. Conflicts are preserved under a safe restored name.

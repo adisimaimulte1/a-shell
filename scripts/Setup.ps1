@@ -228,6 +228,7 @@ try {
   # these installed assets and backups without rebuilding or recopying them.
   Set-AShellDesiredBackground $root $image
   if(!(Test-Path -LiteralPath (Join-Path $stateDir 'desired-accent.txt'))){Set-AShellDesiredAccent $root 'D65A00'}
+  Set-AShellDisplayTransition $root $true
   Set-AShellRuntimeState $root $true 'Setup EXE completed'
   Set-AShellDesktopHidden $root
   Write-Output 'A-Shell installed and started. Future toggles use ashell start / ashell stop; Setup is only for install, upgrade or repair.'
@@ -289,6 +290,7 @@ try {
   if((Test-Path $windhawk) -and !$script:AShellWindhawkRestorePendingReboot){Start-Process $windhawk -ArgumentList '-restart','-tray-only' -WindowStyle Hidden}
   if($script:AShellWindhawkRestorePendingReboot){Write-Warning 'One or more previous Windhawk DLLs were still locked after unload/retry. Their exact replacements are queued for the next reboot; A-Shell restore otherwise completed.'}
   Remove-Item -LiteralPath (Get-AShellLockScreenOverrideConsentPath $root) -Force -ErrorAction SilentlyContinue
+  Set-AShellDisplayTransition $root $false
   Set-AShellRuntimeState $root $false 'full restore completed'
   Write-Output 'Previous appearance and startup settings restored. Sign out and back in to fully refresh. Saved backups are retained.'
   if(!$before.HadWindhawk -and (Test-Path $windhawk)){Write-Output 'Windhawk is retained so other mods are not disrupted. You can uninstall it from Installed apps if it is no longer needed.'}

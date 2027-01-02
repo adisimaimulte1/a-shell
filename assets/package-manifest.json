@@ -114,7 +114,7 @@
                       "path":  "assets/THIRD-PARTY.md"
                   },
                   {
-                      "sha256":  "C1B4C21292B207C22E97DB26DFB992EB1FB2F46BEB8845341D5DD55262037189",
+                      "sha256":  "9913024031266D3C960EF6A7CAAAA36DB247B9EAF9943C04544FFB328F926682",
                       "path":  "assets/build-id.txt"
                   },
                   {
@@ -1514,7 +1514,7 @@
                       "path":  "assets/windhawk/LICENSE.txt"
                   },
                   {
-                      "sha256":  "613CBE84A21DE7F172BC33A1F10A7B02D1D81B32494B39FF457B15530349831A",
+                      "sha256":  "48C65C3B8FA9F5A9398921DCD839922417FB773441DE703FEBC302F9559DECB9",
                       "path":  "assets/windhawk/ashell-lockscreen-clear-background.build.json"
                   },
                   {
@@ -1522,15 +1522,15 @@
                       "path":  "assets/windhawk/ashell-lockscreen-clear-background.wh.cpp"
                   },
                   {
-                      "sha256":  "0ECAB34B035B52D8D2E72CE2DF34EF1B936191302E3EA0BEF0BE7F498D394AF5",
+                      "sha256":  "A8D9100BD76488964312175CBFEB88D87E694A9052AF60C12E0991D52CD43DD9",
                       "path":  "assets/windhawk/ashell-lockscreen-clear-background_1.7.dll"
                   },
                   {
-                      "sha256":  "CB2A8880F076493C0AE2542744B9529C00A404AAFBC1A73F7CE29F8BCBEBCA0D",
+                      "sha256":  "F82BD2E39164EDD200C2BCC16747A13C0BFBB7A1C41AD8BF6811EBBA93E441C4",
                       "path":  "assets/windhawk/ashell-signin-clear-background_1.0.build.json"
                   },
                   {
-                      "sha256":  "1553AE3CEFC3E0EE9AC5AD5A0A3E5A6E33274141680F90D1C4B484E7531ACE7F",
+                      "sha256":  "4A826DA5FC7BD08E165B2042509D9CA14E98C4F88E7878CB8F7BF20BA33AA099",
                       "path":  "assets/windhawk/ashell-signin-clear-background_1.0.dll"
                   },
                   {
@@ -1542,19 +1542,19 @@
                       "path":  "assets/windhawk/windows-11-taskbar-styler.wh.cpp"
                   },
                   {
-                      "sha256":  "BD1A408E7D56545B7809BCA32A9656473F16DC81D1F7FBD1C685A6FEE58FD7C2",
+                      "sha256":  "9CC09D7796F5B985528E2CFE5038B072EBBF813FB082BBB699B1F43B70C5AB64",
                       "path":  "assets/windhawk/windows-11-taskbar-styler_1.9_ashell_identity1.dll"
                   },
                   {
-                      "sha256":  "4792AC679EEDE0E4999A98630818F3D0B128A9B0D8F0768BF969418DABA487EB",
+                      "sha256":  "E85868036EA9DEC5549859EFAA82820E33B94A212C1A4B2A48F463D19F0D9672",
                       "path":  "bin/CursorSessionGuard.exe"
                   },
                   {
-                      "sha256":  "639E86243DA88431E97429E74D2342C360017DB8066A0867DB9F4505FC937C76",
+                      "sha256":  "B471A24BECFD3C14609594F33F9898935E36FDC3625FD9A50900FA9F651E650A",
                       "path":  "bin/DesktopLayout.exe"
                   },
                   {
-                      "sha256":  "AD0AB804D057ED6F16821E980AD2066F32322DB9D2A374ACF44454F56A692293",
+                      "sha256":  "60944A58D193611FFE9102E72920422DE7A432ADD006CF9BFC862BF0BE596437",
                       "path":  "bin/MatrixDesktop.exe"
                   },
                   {
@@ -1650,11 +1650,11 @@
                       "path":  "scripts/CLI.ps1"
                   },
                   {
-                      "sha256":  "EDD1B17E1BA5FE75FA6ED33210E2A8423EB78FA857A1C5489C72B9CCE5BDD7F5",
+                      "sha256":  "C4A0AF21C01FA2AFCC2809A22D8E6A5F03BA2C6291BEE577CDF3C3231DED27A0",
                       "path":  "scripts/Color.Support.ps1"
                   },
                   {
-                      "sha256":  "BCD00B376E07C03406BCA100D91791B3C3448D943BDBFB6432C71F465D0FE2DD",
+                      "sha256":  "951B6B8CD107AD68C57CAA42B5CF8962869B967A0BE766B2FCC04E6A8CD7A53B",
                       "path":  "scripts/Color.ps1"
                   },
                   {
@@ -1682,7 +1682,7 @@
                       "path":  "scripts/Export-GitHub.ps1"
                   },
                   {
-                      "sha256":  "DC3408FEDBDC53EE3FF3875EB3526BFD8B99D68A602D63FCB43FAF07800D5E8A",
+                      "sha256":  "E9F866F3397E29BC0D504036D9CCD2A94C18BF1F43EF04A27BE360F98F8AFB8F",
                       "path":  "scripts/Features.Support.ps1"
                   },
                   {
@@ -1690,7 +1690,7 @@
                       "path":  "scripts/Icon.Selection.ps1"
                   },
                   {
-                      "sha256":  "46AE251CB1E4929BF7B10A9A1EC8D99B71D908A0DA77EFF2D3F27D069A3398F6",
+                      "sha256":  "F2D1618525DF3ADA5AC2EC04838520D95A89A1778B9D78178ECD632B055A2082",
                       "path":  "scripts/Icons.Support.ps1"
                   },
                   {
@@ -1698,7 +1698,7 @@
                       "path":  "scripts/Icons.ps1"
                   },
                   {
-                      "sha256":  "D2BB8C1D19259996701DB71C814F6554D7DABB096AEBD7C760AF540D4CFD5AE4",
+                      "sha256":  "4997D70BA93866CD0447CBDEC634104D0121E41F6DB0AA636C87747C5B3AA035",
                       "path":  "scripts/Manage.ps1"
                   },
                   {
@@ -1710,7 +1710,7 @@
                       "path":  "scripts/Repair-TaskbarEngine.ps1"
                   },
                   {
-                      "sha256":  "90DE7A2D4352670B8C5E17B134CE25CE1F19393CA812DA14F81C317536E52F67",
+                      "sha256":  "0BC492E52ABC983216F44576A689F04E8E531E18BC794219262A774DF1C4C749",
                       "path":  "scripts/Runtime.ps1"
                   },
                   {
@@ -1718,7 +1718,7 @@
                       "path":  "scripts/Setup.Support.ps1"
                   },
                   {
-                      "sha256":  "BE245D0B7FB601F33F9BF3A04213766302575B07E2E4ED8697252554E11DCF93",
+                      "sha256":  "E9EFA32643A58BA8F0421A6145345559692B7B1578FC7E93E6B5C33071309453",
                       "path":  "scripts/Setup.ps1"
                   },
                   {
@@ -1734,7 +1734,7 @@
                       "path":  "scripts/Terminal.ps1"
                   },
                   {
-                      "sha256":  "FC42403AA11288FA04DCBD5633B28C786ADA5512726BC4AB27841EFACC944242",
+                      "sha256":  "CE3CA8CD522AC77B093BF1C85D9BA80E09C1BD75B0D6055337970E26F4ED1D70",
                       "path":  "scripts/Uninstall.ps1"
                   },
                   {
@@ -1750,11 +1750,11 @@
                       "path":  "src/Installer.cs"
                   },
                   {
-                      "sha256":  "2DE4A719EDB6A9520AD72A2F4C79DE5A2F33959B59C73E99CB4234D009D00A20",
+                      "sha256":  "10FA48E0A7AB16D134B95D1E9F1F1259D5B6355A2233B096CEF308A0D2AB97A3",
                       "path":  "src/MatrixDesktop.cpp"
                   },
                   {
-                      "sha256":  "1F79CE478734A9C6632A083869BFAAC2894B6B7E972BC61BD6FA9E27E813F0BD",
+                      "sha256":  "FAAC17BCF568750C66298C4C66131E8FB33DC4220642040C0A49D124F2B41955",
                       "path":  "src/Wallpaper.h"
                   },
                   {
@@ -1766,11 +1766,11 @@
                       "path":  "src/taskbar-build.h"
                   },
                   {
-                      "sha256":  "AA09894562A8DAAFC5FA9614C1648AE331238AFD3A590DFC3020AF4229CD8FC8",
+                      "sha256":  "E20F9A5BD2C8CFC14504D58EC56055DB349043AC86AECC8B44BB6406A8416A37",
                       "path":  "tests/MatrixBenchmark.cpp"
                   },
                   {
-                      "sha256":  "56CF34DD71764FA5493FA9E5D97EF196CBC8701554F943CB6ED2008B2FC52F55",
+                      "sha256":  "5565FE384398A4B490EB4CECEF7476F010681C16221D3570EFCC3F7ECE46AC2A",
                       "path":  "tests/MatrixTests.cpp"
                   },
                   {
@@ -1822,7 +1822,7 @@
                       "path":  "tests/Test-FirstSetup.ps1"
                   },
                   {
-                      "sha256":  "C23921BBF8A46F026D340614D35B83E98A76F33AB96D8BB2BE3D9608B51453F8",
+                      "sha256":  "C42CF316ABFF4D00268D21C27112E2C9D84BC7579EEBC97A000944A202F25822",
                       "path":  "tests/Test-IconRefresh.ps1"
                   },
                   {

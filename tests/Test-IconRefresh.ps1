@@ -60,3 +60,15 @@ if($taskbarSource -match 'A-Shell: taskbar app identity changed.+Restart|A-Shell
  throw 'Live A-Shell icon refresh must not restart Explorer or wait arbitrarily.'
 }
 Write-Output 'PASS: live taskbar button identity changes re-match the existing button without Explorer restart.'
+
+# Verify the real Start/Search mappings as well as saved pre-update templates.
+$plan=Get-AShellIconPlan $root -SkipTaskbarBase
+$fixed=0
+foreach($entry in $plan.Settings.GetEnumerator()){
+ if($entry.Key -notmatch '\.target$' -or $entry.Value -notmatch 'StartButton|SearchBoxButton|SearchButtonRootGrid' -or $entry.Value -notmatch 'Border#BackgroundElement'){continue}
+ $style=$plan.Settings[($entry.Key -replace '\.target$','.styles[0]')]
+ Assert ($style.Contains(' Width="{{(24)}}"') -and $style.Contains(' Height="24"')) 'Start and Search need independent per-taskbar image instances.'
+ $fixed++
+}
+Assert ($fixed -eq 2) 'Expected both Start and Search images.'
+Write-Output 'PASS: Start and Search use individual XAML images on each taskbar.'

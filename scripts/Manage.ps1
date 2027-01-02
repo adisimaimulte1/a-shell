@@ -147,6 +147,15 @@ switch($Action) {
     if($lock){Set-LockImage $lock}
     Write-Output '[OK] Lock/sign-in policy and backdrop handling migrated without replaying the desktop.'
    }
+   . (Join-Path $PSScriptRoot 'Appearance.Helpers.ps1')
+   if($cfg.icons -and (Test-Path 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\windows-11-taskbar-styler')){
+    $mod=Get-ItemProperty 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\windows-11-taskbar-styler'
+    if($mod.Disabled -eq 0){
+     . (Join-Path $PSScriptRoot 'Icons.Support.ps1')
+     Update-AShellIcons $root -SkipTaskbarBase -PreserveUnlisted
+    }
+   }
+   Set-AShellDisplayTransition $root $true
   }
   Write-Output '[OK] Startup/persistence migration complete. Saved screen/taskbar/icon/rain switches and the live desktop were not changed.'
  }

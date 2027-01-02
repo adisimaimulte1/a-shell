@@ -122,7 +122,7 @@ function Get-AShellColorValues {
  )
  @(foreach($entry in $list){Read-RegistryValue $entry[0] $entry[1]})
 }
-function Send-AShellColorChange([string]$RainMode='solid') {
+function Send-AShellColorChange([string]$RainMode='solid',[switch]$DeferBroadcast) {
  $result=[IntPtr]::Zero
  $stored=Read-RegistryValue 'HKCU:\Software\A-Shell' 'AccentColor'
  $hex=if($stored.Exists){ConvertTo-AShellColor $stored.Value}else{'D65A00'}
@@ -133,17 +133,28 @@ function Send-AShellColorChange([string]$RainMode='solid') {
  $temporary=$file+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
  [IO.File]::WriteAllText($temporary,$rendererValue,[Text.Encoding]::ASCII)
  if(Test-Path $file){[IO.File]::Replace($temporary,$file,$file+'.previous')}else{[IO.File]::Move($temporary,$file)}
- # Notify the renderer directly first; it returns the RGB value plus one.
+ # The low bits acknowledge RGB+1. Bit 25 acknowledges a queued OS refresh.
+ $flags=[IntPtr]::Zero
+ if($DeferBroadcast){$flags=[IntPtr]1}
+ $queued=$false
  $window=[AShellAccentNative]::FindWindow('MatrixDesktopController',$null)
  if($window -ne [IntPtr]::Zero) {
   $message=[AShellAccentNative]::RegisterWindowMessage('A-Shell.AccentChanged.v1')
-  if([AShellAccentNative]::Send($window,$message,[IntPtr]::Zero,[IntPtr]::Zero,2,1500,[ref]$result) -eq [IntPtr]::Zero){throw 'Matrix did not acknowledge the color update.'}
-  if($result.ToInt64() -ne ([Convert]::ToInt64($hex,16)+1)){throw 'Update MatrixDesktop.exe before using live colors.'}
+  if([AShellAccentNative]::Send($window,$message,$flags,[IntPtr]::Zero,2,1500,[ref]$result) -eq [IntPtr]::Zero){throw 'Matrix did not acknowledge the color update.'}
+  $queued=($result.ToInt64() -band 0x02000000) -ne 0
+  if(($result.ToInt64() -band 0x01ffffff) -ne ([Convert]::ToInt64($hex,16)+1)){throw 'Update MatrixDesktop.exe before using live colors.'}
  }
- Send-AShellMaterialPreferenceChange
+ if(!$DeferBroadcast){Send-AShellMaterialPreferenceChange}
+ elseif(!$queued){
+  # Rain is off or an older renderer is still draining. Use a separate
+  # process without the operation lock; do not start a renderer.
+  $notify=Join-Path $PSScriptRoot 'Color.ps1'
+  $ps=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  Start-Process -FilePath $ps -ArgumentList ('-NoProfile -NonInteractive -File "'+$notify+'" -Action Notify') -WindowStyle Hidden
+ }
  # ImmersiveColorSet is sufficient; WM_THEMECHANGED forces expensive global redraws.
 }
-function Set-AShellAccent([string]$Color,[string]$RainMode='solid') {
+function Set-AShellAccent([string]$Color,[string]$RainMode='solid',[switch]$DeferBroadcast) {
  $hex=ConvertTo-AShellColor $Color
  $r=[Convert]::ToInt32($hex.Substring(0,2),16);$g=[Convert]::ToInt32($hex.Substring(2,2),16);$b=[Convert]::ToInt32($hex.Substring(4,2),16)
  # AccentPalette is eight RGBX entries: light variants, base, dark variants.
@@ -168,5 +179,5 @@ function Set-AShellAccent([string]$Color,[string]$RainMode='solid') {
   @('HKCU:\Software\Microsoft\Windows\DWM','ColorizationColor','DWord',$argb),
   @('HKCU:\Control Panel\Desktop','AutoColorization','DWord',0)
  )) {Write-RegistryValue @{Path=$entry[0];Name=$entry[1];Kind=$entry[2];Value=$entry[3];Exists=$true}}
- Send-AShellColorChange $RainMode
+ Send-AShellColorChange $RainMode -DeferBroadcast:$DeferBroadcast
 }

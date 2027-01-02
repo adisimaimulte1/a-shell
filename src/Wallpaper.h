@@ -2,25 +2,18 @@
 // current/previously lit pixels are recomposited; images decode on changes only.
 #include <shobjidl.h>
 #include <gdiplus.h>
-static HDC displayDC;
-static HBITMAP displayBitmap, displayPrevious;
-static uint32_t* displayPixels;
-static std::vector<uint32_t> wallpaperPixels;
-static bool wallpaperSolid=false;
-static uint32_t wallpaperColor=0xff000000;
-static bool wallpaperPending=true;
-static ULONG_PTR gdiplusToken;
-static ULONGLONG nextWallpaperPoll=0;
-static std::wstring observedWallpaper;
-static FILETIME observedWriteTime{};
-static bool wallpaperObserved=false;
+static thread_local ULONG_PTR gdiplusToken;
+static thread_local ULONGLONG nextWallpaperPoll=0;
+static thread_local std::wstring observedWallpaper;
+static thread_local FILETIME observedWriteTime{};
+static thread_local bool wallpaperObserved=false;
 static void PollWallpaper(ULONGLONG now) {
  if(now<nextWallpaperPoll)return;
  nextWallpaperPoll=now+2000;
  wchar_t path[32768]{};
  if(!SystemParametersInfoW(SPI_GETDESKWALLPAPER,32768,path,0))return;
  WIN32_FILE_ATTRIBUTE_DATA data{};GetFileAttributesExW(path,GetFileExInfoStandard,&data);
- if(wallpaperObserved && (observedWallpaper!=path || CompareFileTime(&observedWriteTime,&data.ftLastWriteTime)!=0))wallpaperPending=true;
+ if(wallpaperObserved && (observedWallpaper!=path || CompareFileTime(&observedWriteTime,&data.ftLastWriteTime)!=0))RefreshWallpapers();
  observedWallpaper=path;observedWriteTime=data.ftLastWriteTime;wallpaperObserved=true;
 }
 static uint32_t BlendWallpaper(uint32_t foreground,uint32_t background) {
@@ -33,13 +26,13 @@ static uint32_t BlendWallpaper(uint32_t foreground,uint32_t background) {
  g=(g+1+(g>>8))>>8;
  return 0xff000000|((foreground&0x00ffffff)+rb+(g<<8));
 }
-static uint32_t WallpaperPixel(uint32_t index){return wallpaperSolid?wallpaperColor:wallpaperPixels[index];}
-static void CompositeRain(bool clear=false) {
+uint32_t RainSurface::WallpaperPixel(uint32_t index) const{return wallpaperSolid?wallpaperColor:wallpaperPixels[index];}
+void RainSurface::CompositeRain(bool clear) {
  if(!displayPixels || (!wallpaperSolid && wallpaperPixels.size()!=size_t(width)*height))return;
  if(clear){if(wallpaperSolid)std::fill(displayPixels,displayPixels+size_t(width)*height,wallpaperColor);else memcpy(displayPixels,wallpaperPixels.data(),wallpaperPixels.size()*4);}
  if(wallpaperSolid) {
   // One background contribution per opacity, not three divisions per pixel.
-  static uint32_t background[256],cachedColor=0;
+  static thread_local uint32_t background[256],cachedColor=0;
   if(cachedColor!=wallpaperColor) {
    for(unsigned a=0;a<256;a++)background[a]=BlendWallpaper(a<<24,wallpaperColor)&0xffffff;
    cachedColor=wallpaperColor;
@@ -47,8 +40,11 @@ static void CompositeRain(bool clear=false) {
   for(auto index:activePixels){uint32_t p=pixels[index];displayPixels[index]=0xff000000|((p&0xffffff)+background[p>>24]);}
  } else for(auto index:activePixels)displayPixels[index]=BlendWallpaper(pixels[index],wallpaperPixels[index]);
 }
-static void FreeWallpaper() {
+void RainSurface::FreeWallpaper() {
  if(displayDC){SelectObject(displayDC,displayPrevious);DeleteObject(displayBitmap);DeleteDC(displayDC);}
+ // A worker owns no RainSurface or GDI handles from this thread.
+ // Dropping a packaged-task future never waits for a disconnected monitor.
+ background={};reloadAfter=0;wallpaperPending=true;
  displayDC=nullptr;displayBitmap=nullptr;displayPixels=nullptr;wallpaperPixels.clear();wallpaperSolid=false;
 }
 static void PaintWallpaperImage(Gdiplus::Graphics& g,const wchar_t* path,RECT r,DESKTOP_WALLPAPER_POSITION mode) {
@@ -68,7 +64,58 @@ static void PaintWallpaperImage(Gdiplus::Graphics& g,const wchar_t* path,RECT r,
  }
  g.Restore(state);
 }
-static bool ReloadWallpaper() {
+// The renderer must never block on Explorer COM, file I/O or image decoding.
+// Only the immutable physical rectangle crosses into the worker.
+static WallpaperFrame DecodeDesktop(RECT bounds) {
+ const int width=bounds.right-bounds.left,height=bounds.bottom-bounds.top;
+ WallpaperFrame frame;
+ frame.image.resize(size_t(width)*height);
+ IDesktopWallpaper* manager=nullptr;
+ HRESULT hr=CoCreateInstance(CLSID_DesktopWallpaper,nullptr,CLSCTX_ALL,IID_PPV_ARGS(&manager));
+ COLORREF color=GetSysColor(COLOR_DESKTOP);DESKTOP_WALLPAPER_POSITION mode=DWPOS_FILL;
+ if(SUCCEEDED(hr)){manager->GetBackgroundColor(&color);manager->GetPosition(&mode);}
+ {
+  Gdiplus::Bitmap target(width,height,width*4,PixelFormat32bppRGB,
+                           reinterpret_cast<BYTE*>(frame.image.data()));
+  Gdiplus::Graphics g(&target);g.Clear(Gdiplus::Color(255,GetRValue(color),GetGValue(color),GetBValue(color)));
+  g.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+  UINT count=0;if(manager)manager->GetMonitorDevicePathCount(&count);
+  if(count){
+   for(UINT i=0;i<count;i++){
+    LPWSTR id=nullptr,path=nullptr;RECT r{};
+    if(SUCCEEDED(manager->GetMonitorDevicePathAt(i,&id)) && manager->GetMonitorRECT(id,&r)==S_OK && SUCCEEDED(manager->GetWallpaper(id,&path))){
+     if(mode==DWPOS_SPAN) {
+      frame.ready=true;
+      // A Windows "Span" wallpaper retains its virtual-desktop crop.
+      int x=GetSystemMetrics(SM_XVIRTUALSCREEN)-bounds.left;
+      int y=GetSystemMetrics(SM_YVIRTUALSCREEN)-bounds.top;
+      PaintWallpaperImage(g,path,{x,y,x+GetSystemMetrics(SM_CXVIRTUALSCREEN),y+GetSystemMetrics(SM_CYVIRTUALSCREEN)},mode);
+     } else if(EqualRect(&r,&bounds)){frame.ready=true;PaintWallpaperImage(g,path,{0,0,width,height},mode);}
+    }
+    CoTaskMemFree(id);CoTaskMemFree(path);if(mode==DWPOS_SPAN)break;
+   }
+  } else {
+   frame.ready=true;
+   wchar_t path[32768]{};SystemParametersInfoW(SPI_GETDESKWALLPAPER,32768,path,0);
+   PaintWallpaperImage(g,path,RECT{0,0,width,height},mode);
+  }
+ }
+ if(manager)manager->Release();
+ if(!frame.ready)return frame;
+ frame.color=frame.image.front()|0xff000000;
+ bool solid=true;
+ for(auto& pixel:frame.image){pixel|=0xff000000;if(pixel!=frame.color)solid=false;}
+ if(solid)frame.image.clear();
+ return frame;
+}
+using WallpaperTask=std::packaged_task<WallpaperFrame()>;
+static void CALLBACK LoadDesktop(PTP_CALLBACK_INSTANCE,void* context) {
+ std::unique_ptr<WallpaperTask> job(static_cast<WallpaperTask*>(context));
+ HRESULT hr=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
+ (*job)();
+ if(SUCCEEDED(hr))CoUninitialize();
+}
+bool RainSurface::ReloadWallpaper() {
  if(!width || !height)return false;
  if(!gdiplusToken){Gdiplus::GdiplusStartupInput input;if(Gdiplus::GdiplusStartup(&gdiplusToken,&input,nullptr)!=Gdiplus::Ok)return false;}
  if(!displayDC){
@@ -76,34 +123,31 @@ static bool ReloadWallpaper() {
   displayDC=CreateCompatibleDC(nullptr);displayBitmap=CreateDIBSection(displayDC,&info,DIB_RGB_COLORS,(void**)&displayPixels,nullptr,0);
   if(!displayDC || !displayBitmap){FreeWallpaper();return false;}
   displayPrevious=(HBITMAP)SelectObject(displayDC,displayBitmap);
+  wallpaperSolid=true;
+  COLORREF base=GetSysColor(COLOR_DESKTOP);
+  wallpaperColor=0xff000000|(GetRValue(base)<<16)|(GetGValue(base)<<8)|GetBValue(base);
+  CompositeRain(true);
  }
- IDesktopWallpaper* manager=nullptr;
- HRESULT hr=CoCreateInstance(CLSID_DesktopWallpaper,nullptr,CLSCTX_ALL,IID_PPV_ARGS(&manager));
- COLORREF color=GetSysColor(COLOR_DESKTOP);DESKTOP_WALLPAPER_POSITION mode=DWPOS_FILL;
- if(SUCCEEDED(hr)){manager->GetBackgroundColor(&color);manager->GetPosition(&mode);}
- {
-  Gdiplus::Graphics g(displayDC);g.Clear(Gdiplus::Color(255,GetRValue(color),GetGValue(color),GetBValue(color)));
-  g.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-  UINT count=0;if(manager)manager->GetMonitorDevicePathCount(&count);
-  if(count){
-   for(UINT i=0;i<count;i++){
-    LPWSTR id=nullptr,path=nullptr;RECT r{};
-    if(SUCCEEDED(manager->GetMonitorDevicePathAt(i,&id)) && manager->GetMonitorRECT(id,&r)==S_OK && SUCCEEDED(manager->GetWallpaper(id,&path))){
-     OffsetRect(&r,-GetSystemMetrics(SM_XVIRTUALSCREEN),-GetSystemMetrics(SM_YVIRTUALSCREEN));
-     if(mode==DWPOS_SPAN)r={0,0,width,height};
-     PaintWallpaperImage(g,path,r,mode);
-    }
-    CoTaskMemFree(id);CoTaskMemFree(path);if(mode==DWPOS_SPAN)break;
-   }
-  } else {
-   wchar_t path[32768]{};SystemParametersInfoW(SPI_GETDESKWALLPAPER,32768,path,0);
-   PaintWallpaperImage(g,path,RECT{0,0,width,height},mode);
-  }
+ const auto now=GetTickCount64();
+ if(background.valid()) {
+  if(background.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return true;
+  try {
+   auto frame=background.get();
+   if(!wallpaperPending && frame.ready) {
+    wallpaperColor=frame.color;
+    wallpaperSolid=frame.image.empty();
+    wallpaperPixels=std::move(frame.image);
+    CompositeRain(true);
+   } else if(!frame.ready){wallpaperPending=true;reloadAfter=now+1000;}
+  } catch(...) {wallpaperPending=true;reloadAfter=now+2000;}
  }
- if(manager)manager->Release();GdiFlush();
- wallpaperColor=displayPixels[0]|0xff000000;
- wallpaperSolid=std::all_of(displayPixels,displayPixels+size_t(width)*height,[](uint32_t p){return (p|0xff000000)==wallpaperColor;});
- if(wallpaperSolid){wallpaperPixels.clear();wallpaperPixels.shrink_to_fit();}
- else {wallpaperPixels.assign(displayPixels,displayPixels+size_t(width)*height);for(auto& p:wallpaperPixels)p|=0xff000000;}
- CompositeRain(true);wallpaperPending=false;Log(L"Wallpaper cache refreshed; rain preserved");return true;
+ if(wallpaperPending && now>=reloadAfter) {
+  auto job=std::make_unique<WallpaperTask>([rect=bounds]{return DecodeDesktop(rect);});
+  auto result=job->get_future();
+  if(!TrySubmitThreadpoolCallback(LoadDesktop,job.get(),nullptr)){reloadAfter=now+1000;return false;}
+  job.release();
+  background=std::move(result);
+  wallpaperPending=false;
+ }
+ return true;
 }

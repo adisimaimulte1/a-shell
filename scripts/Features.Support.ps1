@@ -81,6 +81,28 @@ function Get-AShellBeforeSetup([string]$Root) {
  if($before.Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value){throw 'The original appearance backup belongs to another Windows account.'}
  return $before
 }
+# The DWM display-mode animation is machine-wide and may be cached until
+# Windows restarts. Preserve the exact pre-A-Shell registry value per run.
+function Set-AShellDisplayTransition([string]$Root,[bool]$Enabled) {
+ $path='HKLM:\SOFTWARE\Microsoft\Windows\Dwm'
+ $name='ForceDisableModeChangeAnimation'
+ $backup=Join-Path $Root 'state\display-transition-before.clixml'
+ if($Enabled){
+  if([Environment]::OSVersion.Version.Build -lt 26100){return}
+  if(!(Test-Path -LiteralPath $backup)){
+   $original=Read-RegistryValue $path $name
+   $temporary=$backup+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+   $original | Export-Clixml -LiteralPath $temporary
+   [IO.File]::Move($temporary,$backup)
+  }
+  Write-RegistryValue @{Path=$path;Name=$name;Kind='DWord';Value=1;Exists=$true}
+ } elseif(Test-Path -LiteralPath $backup){
+  $original=Import-Clixml -LiteralPath $backup
+  if($original.Path -ne $path -or $original.Name -ne $name){throw 'Invalid display transition backup.'}
+  Write-RegistryValue $original
+  Remove-Item -LiteralPath $backup -ErrorAction Stop
+ }
+}
 function Get-AShellCoreRuntimeValues {
  @(
   @('HKCU:\Control Panel\Desktop','WallpaperStyle','String','10'),
